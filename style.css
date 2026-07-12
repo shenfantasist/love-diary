@@ -1309,6 +1309,54 @@ body {
 }
 
 /* ============================================================
+   音频预加载页 — 先加载 MP3 再显示页面
+   ============================================================ */
+.audio-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #fce4e4 0%, #f8d6d6 30%, #fef0f0 60%, #fce4e4 100%);
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+.audio-loader--done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.audio-loader-card {
+  text-align: center;
+}
+.audio-loader-icon {
+  font-size: 56px;
+  animation: loaderIconFloat 2s ease-in-out infinite;
+}
+.audio-loader-text {
+  margin-top: 18px;
+  font-size: 16px;
+  color: #c97b7b;
+  letter-spacing: 0.05em;
+}
+.audio-loader-pulse {
+  width: 48px;
+  height: 4px;
+  margin: 24px auto 0;
+  border-radius: 2px;
+  background: #e8b4b4;
+  animation: loaderPulse 1.2s ease-in-out infinite;
+}
+@keyframes loaderIconFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes loaderPulse {
+  0%, 100% { opacity: 0.3; transform: scaleX(1); }
+  50% { opacity: 1; transform: scaleX(1.6); }
+}
+
+/* ============================================================
    背景音乐按钮
    ============================================================ */
 .music-toggle {

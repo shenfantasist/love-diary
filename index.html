@@ -22,6 +22,21 @@
 </head>
 <body>
 
+  <!-- ========== 音频预加载页 ========== -->
+  <div class="audio-loader" id="audioLoader">
+    <div class="audio-loader-card">
+      <div class="audio-loader-icon">🎵</div>
+      <p class="audio-loader-text">正在准备属于我们的旋律…</p>
+      <div class="audio-loader-pulse"></div>
+    </div>
+  </div>
+
+  <!-- ========== 背景音乐 ========== -->
+  <audio id="bgMusic" preload="auto">
+    <source src="music/chillhop.mp3" type="audio/mpeg">
+  </audio>
+  <button id="musicToggle" class="music-toggle" title="关闭音乐">🎵</button>
+
   <!-- ========== 密码验证页 ========== -->
   <div class="password-gate" id="passwordGate">
     <div class="password-gate-bg"></div>
@@ -187,12 +202,6 @@
     </div>
   </div>
 
-  <!-- ========== 背景音乐 ========== -->
-  <audio id="bgMusic" preload="auto">
-    <source src="music/chillhop.mp3" type="audio/mpeg">
-  </audio>
-  <button id="musicToggle" class="music-toggle" title="关闭音乐">🎵</button>
-
   <!-- ========== 密码验证脚本 ========== -->
   <script>
     (function () {
@@ -234,42 +243,69 @@
         if (e.key === 'Enter') tryUnlock();
       });
 
-      // 自动聚焦输入框
-      input.focus();
+      // 等音频加载完再聚焦，避免加载页期间键盘弹出
+      var loaderEl = document.getElementById('audioLoader');
+      if (loaderEl && loaderEl.style.display !== 'none') {
+        document.addEventListener('audio-ready', function () {
+          input.focus();
+        }, { once: true });
+      } else {
+        input.focus();
+      }
     })();
   </script>
 
-  <!-- 音乐控制脚本（尽早执行，绑定用户首次交互） -->
+  <!-- 音频预加载 + 音乐控制脚本 — 先加载 MP3 再显示页面 -->
   <script>
     (function () {
       var audio = document.getElementById('bgMusic');
+      var loader = document.getElementById('audioLoader');
       var toggleBtn = document.getElementById('musicToggle');
       var musicEnabled = true;
       var gapTimer = null;
-      var hasInteracted = false;
+      var playSucceeded = false;
+      var loaderDone = false;
+
+      // 显示加载页（确保可见）
+      loader.style.display = 'flex';
+
+      // 隐藏加载页，放行页面
+      function finishLoading() {
+        if (loaderDone) return;
+        loaderDone = true;
+        loader.classList.add('audio-loader--done');
+        loader.addEventListener('transitionend', function h() {
+          loader.removeEventListener('transitionend', h);
+          loader.style.display = 'none';
+        });
+        // 通知密码页可以聚焦输入框了
+        document.dispatchEvent(new Event('audio-ready'));
+      }
 
       // 10 秒间隔后重新播放
       function scheduleNext() {
         if (!musicEnabled) return;
         clearTimeout(gapTimer);
         gapTimer = setTimeout(function () {
-          if (musicEnabled) {
+          if (musicEnabled && playSucceeded) {
             audio.currentTime = 0;
             audio.play().catch(function () {});
           }
         }, 10000);
       }
 
-      // 尝试播放（可能被浏览器拦截）
+      // 尝试播放
       function tryPlay() {
         if (!musicEnabled) return;
+        if (!audio.paused && playSucceeded) return;
+
         audio.play().then(function () {
+          playSucceeded = true;
           toggleBtn.classList.remove('muted');
+          toggleBtn.textContent = '🎵';
           toggleBtn.title = '关闭音乐';
         }).catch(function () {
-          // 浏览器阻止自动播放，等用户交互
-          toggleBtn.classList.add('muted');
-          toggleBtn.title = '开启音乐（需点击页面任意位置）';
+          console.log('[音乐] 等待用户交互…');
         });
       }
 
@@ -287,6 +323,7 @@
           toggleBtn.textContent = '🔇';
           toggleBtn.classList.add('muted');
           toggleBtn.title = '开启音乐';
+          playSucceeded = false;
           clearTimeout(gapTimer);
           audio.pause();
         }
@@ -297,25 +334,51 @@
         if (musicEnabled) scheduleNext();
       });
 
-      // 首次用户交互后尝试播放
-      function onFirstInteraction() {
-        if (hasInteracted) return;
-        hasInteracted = true;
-        if (musicEnabled && audio.paused) {
+      // 用户交互重试（移动端）
+      function onUserGesture() {
+        if (!playSucceeded && musicEnabled) {
+          audio.load();
           tryPlay();
         }
-        document.removeEventListener('click', onFirstInteraction);
-        document.removeEventListener('touchstart', onFirstInteraction);
-        document.removeEventListener('keydown', onFirstInteraction);
+        if (playSucceeded) {
+          document.removeEventListener('click', onUserGesture, true);
+          document.removeEventListener('touchstart', onUserGesture, true);
+          document.removeEventListener('touchend', onUserGesture, true);
+        }
       }
-      document.addEventListener('click', onFirstInteraction);
-      document.addEventListener('touchstart', onFirstInteraction);
-      document.addEventListener('keydown', onFirstInteraction);
+      document.addEventListener('click', onUserGesture, true);
+      document.addEventListener('touchstart', onUserGesture, true);
+      document.addEventListener('touchend', onUserGesture, true);
 
-      // 页面加载时尝试自动播放
-      tryPlay();
+      // 绑定密码页交互
+      var pwInput = document.getElementById('passwordInput');
+      var pwSubmit = document.getElementById('passwordSubmit');
+      if (pwInput) {
+        pwInput.addEventListener('focus', onUserGesture);
+        pwInput.addEventListener('input', onUserGesture);
+      }
+      if (pwSubmit) {
+        pwSubmit.addEventListener('click', onUserGesture);
+      }
 
-      console.log('[音乐] 已就绪 — 莫文蔚《慢慢喜欢你》');
+      // ★ 核心：监听音频加载完成 → 关闭加载页
+      audio.addEventListener('canplaythrough', function () {
+        finishLoading();
+        tryPlay();
+      }, { once: true });
+
+      // 8 秒超时兜底（网速太慢也不卡住页面）
+      setTimeout(function () {
+        if (!loaderDone) {
+          console.log('[加载] 超时，跳过等待');
+          finishLoading();
+        }
+      }, 8000);
+
+      // 开始加载音频
+      audio.load();
+
+      console.log('[音乐] 开始加载…');
     })();
   </script>
 
