@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#c97b7b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="恋爱日记">
+  <title>💕 恋爱日记</title>
+
+  <!-- Open Graph / 微信 / 短信分享预览 -->
+  <meta property="og:title" content="💕 恋爱日记">
+  <meta property="og:description" content="记录我们的每一天">
+  <meta property="og:image" content="images/mmexport1783837013879.jpg">
+  <meta property="og:url" content="">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="恋爱日记">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ========== 密码验证页 ========== -->
+  <div class="password-gate" id="passwordGate">
+    <div class="password-gate-bg"></div>
+    <div class="password-gate-card">
+      <div class="password-gate-icon">💕</div>
+      <h1 class="password-gate-title">恋爱日记</h1>
+      <p class="password-gate-subtitle">属于我们的秘密空间</p>
+      <div class="password-input-wrap">
+        <input
+          type="password"
+          class="password-input"
+          id="passwordInput"
+          placeholder="请输入密码"
+          maxlength="20"
+          autocomplete="off"
+        >
+        <button class="password-submit" id="passwordSubmit">→</button>
+      </div>
+      <p class="password-error" id="passwordError"></p>
+    </div>
+    <!-- 小猫小狗 — 放在卡片下方，与原主页位置呼应 -->
+    <div class="pets-container pets-gate">
+      <img src="images/Cat.png" class="pet pet-cat" alt="小猫">
+      <img src="images/Dog.png" class="pet pet-dog" alt="小狗">
+    </div>
+  </div>
+
+  <div class="app-container">
+
+    <!-- ========== 标题 ========== -->
+    <header class="app-header">
+      <h1 class="app-title">💕 恋爱日记</h1>
+      <p class="app-subtitle">记录我们的每一天</p>
+    </header>
+
+    <!-- ========== 日历卡片 ========== -->
+    <main class="calendar-card">
+
+      <!-- 月份导航栏 -->
+      <div class="calendar-nav">
+        <button class="nav-btn" id="prevMonth" title="上个月">◀</button>
+        <div class="month-year-display">
+          <span class="month-text" id="monthText">7月</span>
+          <span class="year-text" id="yearText">2026</span>
+        </div>
+        <button class="nav-btn" id="nextMonth" title="下个月">▶</button>
+      </div>
+
+      <!-- 星期表头 -->
+      <div class="weekday-row">
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+      </div>
+
+      <!-- 日历网格 — 由 JS 动态填充 -->
+      <div class="calendar-grid" id="calendarGrid"></div>
+
+      <!-- 底部图例 -->
+      <div class="legend">
+        <span class="legend-dot today-dot"></span> 今天
+        <span class="legend-dot diary-dot"></span> 有日记
+      </div>
+    </main>
+
+    <!-- ========== 小猫小狗摇头 ========== -->
+    <div class="pets-container">
+      <img src="images/Cat.png" class="pet pet-cat" alt="小猫">
+      <img src="images/Dog.png" class="pet pet-dog" alt="小狗">
+    </div>
+
+  </div>
+
+  <!-- ========== 年份选择器弹窗 ========== -->
+  <div class="year-picker-overlay" id="yearPickerOverlay">
+    <div class="year-picker-panel">
+      <h3 class="year-picker-title">选择年份</h3>
+      <div class="year-picker-grid" id="yearPickerGrid"></div>
+      <button class="year-picker-close" id="yearPickerClose">取消</button>
+    </div>
+  </div>
+
+  <!-- ========== 月份选择器弹窗 ========== -->
+  <div class="month-picker-overlay" id="monthPickerOverlay">
+    <div class="month-picker-panel">
+      <h3 class="month-picker-title">选择月份</h3>
+      <div class="month-picker-grid" id="monthPickerGrid"></div>
+      <button class="month-picker-close" id="monthPickerClose">取消</button>
+    </div>
+  </div>
+
+  <!-- ========== 日记面板（绘本式查看 / 编辑） ========== -->
+  <div class="diary-overlay" id="diaryOverlay">
+    <div class="diary-panel" id="diaryPanel">
+
+      <!-- 顶部栏 -->
+      <div class="diary-top-bar">
+        <h2 class="diary-date" id="diaryDate"></h2>
+        <button class="diary-close" id="diaryClose">✕</button>
+      </div>
+
+      <!-- 绘本主体 — 跨页展示 -->
+      <div class="book-stage" id="bookStage">
+
+        <!-- 空状态（没有日记时） -->
+        <div class="book-empty" id="bookEmpty">
+          <p class="book-empty-msg">✨ 这一天还没有记录</p>
+          <p class="book-empty-hint">写下你们的故事吧</p>
+        </div>
+
+        <!-- 绘本跨页容器 -->
+        <div class="book-spread-wrap" id="bookSpreadWrap">
+          <!-- 左页 -->
+          <div class="book-page" id="bookPageLeft">
+            <div class="book-page-inner">
+              <div class="book-page-header" id="bookLeftHeader"></div>
+              <div class="book-page-body" id="bookLeftBody"></div>
+              <div class="book-page-num" id="bookLeftNum"></div>
+            </div>
+          </div>
+          <!-- 中缝 -->
+          <div class="book-gutter"></div>
+          <!-- 右页 -->
+          <div class="book-page" id="bookPageRight">
+            <div class="book-page-inner">
+              <div class="book-page-header" id="bookRightHeader"></div>
+              <div class="book-page-body" id="bookRightBody"></div>
+              <div class="book-page-num" id="bookRightNum"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 跨页导航 -->
+        <div class="book-nav-bar" id="bookNavBar">
+          <button class="book-nav-btn" id="bookPrevBtn" title="上一页">◀</button>
+          <span class="book-nav-info" id="bookNavInfo">1 / 1</span>
+          <button class="book-nav-btn" id="bookNextBtn" title="下一页">▶</button>
+        </div>
+
+      </div>
+
+      <!-- 底部按钮栏 — 根据状态动态切换 -->
+      <!-- 空状态：一个按钮「新的故事」 -->
+      <div class="book-bottom-bar" id="bookBottomEmpty">
+        <button class="book-new-story-btn" id="bookNewStoryBtn">📖 新的故事</button>
+      </div>
+
+      <!-- 查看模式：一个按钮「编辑」 -->
+      <div class="book-bottom-bar" id="bookBottomView">
+        <button class="book-edit-btn" id="bookEditBtn">✏️ 编辑</button>
+      </div>
+
+      <!-- 编辑模式：添加 + 保存 / 取消 -->
+      <div class="book-bottom-bar" id="bookBottomEdit">
+        <div class="book-edit-row">
+          <button class="book-add-page-btn" id="bookAddTextBtn">➕ 加文字页</button>
+          <button class="book-add-page-btn" id="bookAddImageBtn">🖼️ 加图片页</button>
+        </div>
+        <div class="book-edit-actions">
+          <button class="book-save-btn" id="bookSaveBtn">💾 保存</button>
+          <button class="book-cancel-btn" id="bookCancelBtn">取消</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========== 背景音乐 ========== -->
+  <audio id="bgMusic" preload="auto">
+    <source src="music/chillhop.mp3" type="audio/mpeg">
+  </audio>
+  <button id="musicToggle" class="music-toggle" title="关闭音乐">🎵</button>
+
+  <!-- ========== 密码验证脚本 ========== -->
+  <script>
+    (function () {
+      var gate = document.getElementById('passwordGate');
+      var input = document.getElementById('passwordInput');
+      var submit = document.getElementById('passwordSubmit');
+      var error = document.getElementById('passwordError');
+      var PASSWORD = '0321';
+
+      function unlock() {
+        gate.classList.add('password-gate--unlocked');
+        // 动画结束后移除 DOM，释放内存
+        gate.addEventListener('transitionend', function handler() {
+          gate.removeEventListener('transitionend', handler);
+          gate.style.display = 'none';
+        });
+      }
+
+      function tryUnlock() {
+        var val = input.value.trim();
+        if (val === PASSWORD) {
+          error.textContent = '';
+          unlock();
+        } else if (val.length > 0) {
+          error.textContent = '密码不正确，再试一次吧 💫';
+          input.value = '';
+          input.focus();
+          // 抖动提示
+          input.classList.add('password-input--shake');
+          input.addEventListener('animationend', function h() {
+            input.removeEventListener('animationend', h);
+            input.classList.remove('password-input--shake');
+          });
+        }
+      }
+
+      submit.addEventListener('click', tryUnlock);
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') tryUnlock();
+      });
+
+      // 自动聚焦输入框
+      input.focus();
+    })();
+  </script>
+
+  <!-- 音乐控制脚本（尽早执行，绑定用户首次交互） -->
+  <script>
+    (function () {
+      var audio = document.getElementById('bgMusic');
+      var toggleBtn = document.getElementById('musicToggle');
+      var musicEnabled = true;
+      var gapTimer = null;
+      var hasInteracted = false;
+
+      // 10 秒间隔后重新播放
+      function scheduleNext() {
+        if (!musicEnabled) return;
+        clearTimeout(gapTimer);
+        gapTimer = setTimeout(function () {
+          if (musicEnabled) {
+            audio.currentTime = 0;
+            audio.play().catch(function () {});
+          }
+        }, 10000);
+      }
+
+      // 尝试播放（可能被浏览器拦截）
+      function tryPlay() {
+        if (!musicEnabled) return;
+        audio.play().then(function () {
+          toggleBtn.classList.remove('muted');
+          toggleBtn.title = '关闭音乐';
+        }).catch(function () {
+          // 浏览器阻止自动播放，等用户交互
+          toggleBtn.classList.add('muted');
+          toggleBtn.title = '开启音乐（需点击页面任意位置）';
+        });
+      }
+
+      // 切换音乐开关
+      toggleBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        musicEnabled = !musicEnabled;
+        if (musicEnabled) {
+          toggleBtn.textContent = '🎵';
+          toggleBtn.classList.remove('muted');
+          toggleBtn.title = '关闭音乐';
+          clearTimeout(gapTimer);
+          tryPlay();
+        } else {
+          toggleBtn.textContent = '🔇';
+          toggleBtn.classList.add('muted');
+          toggleBtn.title = '开启音乐';
+          clearTimeout(gapTimer);
+          audio.pause();
+        }
+      });
+
+      // 歌曲结束 → 等 10 秒再播
+      audio.addEventListener('ended', function () {
+        if (musicEnabled) scheduleNext();
+      });
+
+      // 首次用户交互后尝试播放
+      function onFirstInteraction() {
+        if (hasInteracted) return;
+        hasInteracted = true;
+        if (musicEnabled && audio.paused) {
+          tryPlay();
+        }
+        document.removeEventListener('click', onFirstInteraction);
+        document.removeEventListener('touchstart', onFirstInteraction);
+        document.removeEventListener('keydown', onFirstInteraction);
+      }
+      document.addEventListener('click', onFirstInteraction);
+      document.addEventListener('touchstart', onFirstInteraction);
+      document.addEventListener('keydown', onFirstInteraction);
+
+      // 页面加载时尝试自动播放
+      tryPlay();
+
+      console.log('[音乐] 已就绪 — 莫文蔚《慢慢喜欢你》');
+    })();
+  </script>
+
+  <!-- JS 加载顺序：先数据，后逻辑 -->
+  <script src="data.js?v=4"></script>
+  <script src="script.js?v=3"></script>
+
+  <!-- PWA: 注册 Service Worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        console.log('[PWA] Service Worker 已注册:', reg.scope);
+      }).catch(function (err) {
+        console.warn('[PWA] SW 注册失败:', err);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1341 @@
+/* ============================================================
+   恋爱日记 — 样式表
+   格子三层：背层（背景图铺满）→ 中层（内容预览）→ 前层（下半部帧动画）
+   前层静止展示第 1 帧，点击播放 7 帧半秒动画，从上往下展开
+   ============================================================ */
+
+/* ---------- CSS Variables ---------- */
+:root {
+  --bg:            #fdf6f0;
+  --card-bg:       #fffaf5;
+  --folder-light:  #f2e1c0;
+  --folder-mid:    #e8d0a8;
+  --folder-dark:   #d4b896;
+  --folder-deeper: #c4a882;
+  --text-primary:  #4a3728;
+  --text-secondary:#8b7355;
+  --text-muted:    #b8a088;
+  --accent:        #c97b7b;
+  --accent-light:  #f0d0d0;
+  --accent-ring:   #e88d8d;
+  --today-glow:    #f5c6c6;
+  --overlay-bg:    rgba(0,0,0,0.45);
+  --radius-sm:     4px;
+  --radius-md:     8px;
+  --radius-lg:     16px;
+  --shadow-soft:   0 2px 12px rgba(0,0,0,0.06);
+  --shadow-card:   0 4px 24px rgba(0,0,0,0.10);
+  --shadow-modal:  0 8px 40px rgba(0,0,0,0.18);
+}
+
+/* ---------- Reset & Base ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(12px, 3vw, 24px);
+  padding-top: max(clamp(12px, 3vw, 24px), env(safe-area-inset-top, 0px));
+  padding-bottom: max(clamp(12px, 3vw, 24px), env(safe-area-inset-bottom, 0px));
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ============================================================
+   密码验证页
+   ============================================================ */
+.password-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+.password-gate--unlocked {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 背景层 — 柔和的渐变 */
+.password-gate-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, #fef5f0 0%, #fce4d6 30%, #f8d8e0 60%, #fdf6f0 100%);
+}
+
+/* 浮动装饰粒子 */
+.password-gate-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(201, 123, 123, 0.12) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(201, 123, 123, 0.10) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(232, 141, 141, 0.08) 0%, transparent 60%);
+  animation: passwordBgPulse 4s ease-in-out infinite;
+}
+@keyframes passwordBgPulse {
+  0%, 100% { opacity: 0.6; }
+  50%      { opacity: 1; }
+}
+
+/* 卡片 */
+.password-gate-card {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 24px;
+  padding: 48px 36px 40px;
+  text-align: center;
+  box-shadow:
+    0 4px 32px rgba(180, 130, 130, 0.12),
+    0 1px 4px rgba(0, 0, 0, 0.04);
+  max-width: 360px;
+  width: 100%;
+  animation: passwordCardIn 0.6s ease-out;
+}
+@keyframes passwordCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 图标 */
+.password-gate-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  animation: passwordIconFloat 3s ease-in-out infinite;
+}
+@keyframes passwordIconFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+
+/* 标题 */
+.password-gate-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--accent, #c97b7b);
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+.password-gate-subtitle {
+  font-size: 13px;
+  color: var(--text-muted, #b8a088);
+  letter-spacing: 1px;
+  margin-bottom: 32px;
+}
+
+/* 输入框区域 */
+.password-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 1.5px solid #e8d0d0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  transition: border-color 0.25s;
+}
+.password-input-wrap:focus-within {
+  border-color: var(--accent-ring, #e88d8d);
+  box-shadow: 0 0 0 3px rgba(201, 123, 123, 0.12);
+}
+
+.password-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 14px 18px;
+  font-size: 17px;
+  font-family: inherit;
+  color: var(--text-primary, #4a3728);
+  letter-spacing: 4px;
+  min-width: 0;
+}
+.password-input::placeholder {
+  color: #d0c0b8;
+  letter-spacing: 1px;
+  font-size: 15px;
+}
+/* 移除密码框默认的小圆点样式（可选） */
+.password-input::-ms-reveal,
+.password-input::-ms-clear {
+  display: none;
+}
+
+.password-submit {
+  flex-shrink: 0;
+  border: none;
+  background: var(--accent, #c97b7b);
+  color: #fff;
+  width: 50px;
+  height: 50px;
+  font-size: 22px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, transform 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.password-submit:hover {
+  background: var(--accent-ring, #e88d8d);
+}
+.password-submit:active {
+  transform: scale(0.94);
+}
+
+/* 错误提示 */
+.password-error {
+  min-height: 22px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: #e07070;
+  letter-spacing: 1px;
+  transition: opacity 0.3s;
+}
+
+/* 抖动动画 */
+.password-input--shake {
+  animation: passwordShake 0.4s ease;
+}
+@keyframes passwordShake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-8px); }
+  40%      { transform: translateX(8px); }
+  60%      { transform: translateX(-6px); }
+  80%      { transform: translateX(6px); }
+}
+
+/* 密码页中的宠物 — 置于卡片下方 */
+.pets-gate {
+  position: relative;
+  z-index: 1;
+  margin-top: 0;
+}
+
+/* ---------- App Container ---------- */
+.app-container {
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- Header ---------- */
+.app-header {
+  text-align: center;
+  padding-top: clamp(8px, 2vw, 16px);
+}
+.app-title {
+  font-size: clamp(22px, 5vw, 28px);
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+.app-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  letter-spacing: 2px;
+}
+
+/* ---------- Calendar Card ---------- */
+.calendar-card {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: clamp(8px, 2vw, 14px);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Navigation Bar ---------- */
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.nav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--folder-mid);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.nav-btn:hover {
+  background: var(--folder-light);
+  color: var(--text-primary);
+  border-color: var(--folder-dark);
+}
+.nav-btn:active {
+  transform: scale(0.92);
+}
+
+.month-year-display {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: default;
+}
+.month-text {
+  font-size: clamp(20px, 5vw, 26px);
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  transition: background 0.2s;
+}
+.month-text:hover {
+  background: var(--accent-light);
+}
+.year-text {
+  font-size: 15px;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  transition: background 0.2s;
+}
+.year-text:hover {
+  background: var(--accent-light);
+}
+
+/* ---------- Weekday Row ---------- */
+.weekday-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  padding: 0 2px;
+}
+
+/* ---------- Calendar Grid ---------- */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  aspect-ratio: 7 / 6;  /* 7 cols × 6 rows */
+}
+
+/* ============================================================
+   文件夹格子 — 三层结构（帧动画就绪）
+   层级从底到顶：
+     z=0  背层 cell-back-layer   （Background.png 静态填充整个格子）
+     z=1  中层 cell-middle-layer  （内容预览，从前层上方露出）
+     z=2  前层 cell-front-layer   （占据下半部分 70%，帧动画层）
+     z=3  标签 folder-tab         （日期数字，顶部）
+     点击 → 前层播放帧序列（半秒）→ 从上往下展开 → 打开日记面板
+   ============================================================ */
+.folder-cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  cursor: pointer;              /* 所有格子均可点击 */
+  user-select: none;
+  transition: transform 0.2s ease;
+  transform: translateZ(0);     /* 提升到 GPU 合成层 */
+}
+
+/* ---- 背层（静态背景图 — 完整填充格子） ---- */
+.cell-back-layer {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  border-radius: 2px 6px 6px 6px;
+  z-index: 0;
+  overflow: hidden;
+}
+/* 静态背景图 — 覆盖 CSS 背景色 */
+.cell-back-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  z-index: 1;
+  pointer-events: none;
+}
+/* 帧动画图片 — 覆盖背层全部区域（保留，背层无动画但保留选择器） */
+.cell-back-layer .frame-anim-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ---- 中层（内容预览 — 不参与帧动画） ---- */
+.cell-middle-layer {
+  position: absolute;
+  top: 5%;
+  bottom: 0;
+  left: 4px;
+  right: 4px;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden;
+  border-radius: 0 0 4px 4px;
+}
+
+/* 文字预览 */
+.preview-text {
+  font-size: clamp(6px, 1.5vw, 8px);
+  color: var(--text-secondary);
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  padding: 2px 2px 1px;
+  opacity: 0.7;
+  word-break: break-all;
+}
+
+/* 图片缩略图预览 */
+.preview-img-wrap {
+  width: 100%;
+  height: 100%;
+}
+.preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0 0 3px 3px;
+  opacity: 0.75;
+  image-rendering: pixelated;
+}
+
+/* ---- 前层（帧动画就绪 — 占据下半部分 70%） ---- */
+/*
+ * 前层容器撑满整个格子（inset: 0），用 clip-path 裁剪只显示下半 70%。
+ * 左右各扩展 2px，使前层图片略宽于背层，确保手绘不透明区域能完全盖住 background。
+ */
+.cell-front-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  right: -2px;
+  background: transparent;
+  border-radius: 0 0 6px 6px;
+  z-index: 2;
+  box-shadow: none;
+  overflow: hidden;
+  clip-path: inset(30% 0 0 0);  /* 只显示下半 70%，与 background 等比对齐 */
+  transition: clip-path 0.2s ease;
+  will-change: clip-path;       /* 预告浏览器：clip-path 即将变化 */
+  transform: translateZ(0);     /* GPU 合成层 */
+}
+/* 静止帧 — 默认展示第 1 帧，动画时隐藏 */
+.cell-front-layer .frame-static-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  z-index: 1;
+  pointer-events: none;
+}
+/* 帧动画 — 点击时覆盖在静止帧之上播放 */
+.cell-front-layer .frame-anim-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ---- 日期标签 ---- */
+.folder-tab {
+  position: absolute;
+  top: -2px;
+  left: 3px;
+  width: auto;
+  height: auto;
+  padding: 2px 7px;
+  background: var(--folder-dark);
+  border-radius: 2px 2px 4px 4px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.day-num {
+  font-size: clamp(10px, 2.2vw, 13px);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0,0,0,0.12);
+  line-height: 1;
+  z-index: 4;
+}
+
+/* ---------- 有日记状态 ---------- */
+.folder-cell.has-diary .folder-tab {
+  background: var(--folder-deeper);
+}
+
+/* ---------- 悬停动效（所有可点击格子） ---------- */
+.folder-cell:not(.other-month):hover .cell-front-layer {
+  clip-path: inset(38% 0 0 0);  /* 前层缩小到 62%，露出更多背景 */
+}
+.folder-cell:not(.other-month):hover {
+  transform: translateY(-2px);
+  transition: transform 0.2s ease;
+}
+
+/* ---------- 今日高亮 ---------- */
+.folder-cell.today .cell-back-layer {
+  box-shadow: inset 0 0 0 2.5px var(--accent-ring);
+}
+.folder-cell.today .folder-tab {
+  background: var(--accent);
+}
+.folder-cell.today .day-num {
+  color: #fff;
+  font-size: clamp(11px, 2.8vw, 14px);
+}
+.folder-cell.today.has-diary .cell-back-layer {
+  box-shadow: inset 0 0 0 2.5px var(--accent-ring), 0 0 8px var(--today-glow);
+}
+
+/* ---------- 非本月日期（灰色蒙版） ---------- */
+.folder-cell.other-month {
+  pointer-events: none;  /* 非本月不可点击 */
+}
+/* 灰色半透明蒙版覆盖整个格子 */
+.folder-cell.other-month::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(170, 160, 145, 0.55);
+  border-radius: 2px 6px 6px 6px;
+  z-index: 5;  /* 在最顶层，覆盖背层/前层/标签 */
+  pointer-events: none;
+}
+.folder-cell.other-month .day-num {
+  color: #9a8e7e;
+  text-shadow: none;
+}
+
+/* ---------- 小猫小狗摇头 ---------- */
+.pets-container {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(12px, 4vw, 36px);
+  margin-top: 4px;
+}
+
+.pet {
+  width: clamp(72px, 18vw, 120px);
+  height: auto;
+  display: block;
+  transform-origin: bottom center;
+  animation: headShake 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: transform;
+  image-rendering: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* 小狗错开半个周期，避免同步摇摆 */
+.pet-dog {
+  animation-delay: -0.9s;
+}
+
+@keyframes headShake {
+  from { transform: rotate(-10deg); }
+  to   { transform: rotate(10deg); }
+}
+
+/* ---------- Legend ---------- */
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.legend span + span {
+  margin-left: 10px;
+}
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 2px;
+}
+.legend-dot.today-dot { background: var(--accent-ring); }
+.legend-dot.diary-dot { background: var(--folder-deeper); }
+
+/* ============================================================
+   年份选择器
+   ============================================================ */
+.year-picker-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.year-picker-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.year-picker-panel {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: clamp(16px, 4vw, 28px);
+  box-shadow: var(--shadow-modal);
+  text-align: center;
+  width: min(320px, 90vw);
+  animation: popIn 0.3s ease;
+}
+
+.year-picker-title {
+  font-size: 16px;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.year-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.year-option {
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--folder-mid);
+  background: var(--card-bg);
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.year-option:hover {
+  background: var(--folder-light);
+}
+.year-option.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.year-picker-close {
+  padding: 8px 24px;
+  border-radius: 20px;
+  border: none;
+  background: var(--folder-mid);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.year-picker-close:hover {
+  background: var(--folder-dark);
+  color: var(--text-primary);
+}
+
+/* ============================================================
+   月份选择器
+   ============================================================ */
+.month-picker-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.month-picker-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.month-picker-panel {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: clamp(16px, 4vw, 28px);
+  box-shadow: var(--shadow-modal);
+  text-align: center;
+  width: min(320px, 90vw);
+  animation: popIn 0.3s ease;
+}
+
+.month-picker-title {
+  font-size: 16px;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.month-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.month-option {
+  padding: 10px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--folder-mid);
+  background: var(--card-bg);
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.month-option:hover {
+  background: var(--folder-light);
+}
+.month-option.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.month-picker-close {
+  padding: 8px 24px;
+  border-radius: 20px;
+  border: none;
+  background: var(--folder-mid);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.month-picker-close:hover {
+  background: var(--folder-dark);
+  color: var(--text-primary);
+}
+
+/* ============================================================
+   日记面板 — 绘本式跨页布局
+   左页 | 中缝 | 右页 → 像翻开的绘本
+   ============================================================ */
+.diary-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 300;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  padding: clamp(8px, 2vw, 16px);
+  padding-top: max(clamp(8px, 2vw, 16px), env(safe-area-inset-top, 0px));
+  padding-bottom: max(clamp(8px, 2vw, 16px), env(safe-area-inset-bottom, 0px));
+}
+.diary-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.diary-panel {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  width: min(680px, 96vw);
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  animation: popIn 0.35s ease;
+}
+
+/* ---- 顶部栏 ---- */
+.diary-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 10px;
+  flex-shrink: 0;
+}
+
+.diary-date {
+  font-size: clamp(17px, 4vw, 20px);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.diary-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--folder-light);
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.diary-close:hover {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+/* ============================================================
+   绘本主体区域
+   ============================================================ */
+.book-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---- 空状态 ---- */
+.book-empty {
+  text-align: center;
+  padding: 32px 16px;
+}
+.book-empty-msg {
+  font-size: 18px;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.book-empty-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---- 跨页容器 ---- */
+.book-spread-wrap {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+}
+
+/* ---- 单页（左/右） ---- */
+.book-page {
+  flex: 1;
+  min-width: 0;
+  background: #fffef9;
+  border: 1px solid var(--folder-mid);
+  border-radius: 3px;
+  box-shadow:
+    1px 0 3px rgba(0,0,0,0.06),
+    2px 0 6px rgba(0,0,0,0.03);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+/* 左页 — 右侧阴影（书脊方向） */
+.book-spread-wrap .book-page:first-child {
+  border-radius: 6px 0 0 6px;
+  box-shadow:
+    -2px 0 6px rgba(0,0,0,0.04),
+    -4px 0 12px rgba(0,0,0,0.03);
+}
+/* 右页 — 左侧阴影 */
+.book-spread-wrap .book-page:last-child {
+  border-radius: 0 6px 6px 0;
+  box-shadow:
+    2px 0 6px rgba(0,0,0,0.04),
+    4px 0 12px rgba(0,0,0,0.03);
+}
+
+/* ---- 中缝（书脊） ---- */
+.book-gutter {
+  width: 8px;
+  flex-shrink: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(180,160,140,0.25) 0%,
+    rgba(180,160,140,0.05) 40%,
+    rgba(180,160,140,0.05) 60%,
+    rgba(180,160,140,0.25) 100%
+  );
+  border-radius: 0;
+}
+
+/* ---- 页面内部 ---- */
+.book-page-inner {
+  padding: clamp(12px, 2.5vw, 20px);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ---- 题头（标题） ---- */
+.book-page-header {
+  font-size: clamp(13px, 2.2vw, 16px);
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--folder-mid);
+  min-height: 8px;
+  word-break: break-all;
+}
+.book-page-header:empty {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 4px;
+}
+
+/* ---- 正文区域 ---- */
+.book-page-body {
+  flex: 1;
+  font-size: clamp(12px, 1.8vw, 14px);
+  color: var(--text-secondary);
+  line-height: 1.9;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-y: auto;
+}
+
+/* 图片在页面中占满 */
+.book-page-body .book-page-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 2px;
+  display: block;
+}
+
+/* 图片占位 */
+.book-page-body .book-page-image-placeholder {
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+  background: linear-gradient(135deg, var(--folder-light) 0%, #f8eedb 100%);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  border: 1px dashed var(--folder-mid);
+}
+
+/* ---- 页码 ---- */
+.book-page-num {
+  position: absolute;
+  bottom: 10px;
+  font-size: 10px;
+  color: var(--text-muted);
+  opacity: 0.6;
+  pointer-events: none;
+}
+/* 左页页码 → 左下角 */
+.book-spread-wrap .book-page:first-child .book-page-num {
+  left: 14px;
+}
+/* 右页页码 → 右下角 */
+.book-spread-wrap .book-page:last-child .book-page-num {
+  right: 14px;
+}
+
+/* ============================================================
+   导航栏
+   ============================================================ */
+.book-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 8px;
+  flex-shrink: 0;
+}
+
+.book-nav-btn {
+  width: clamp(28px, 6vw, 34px);
+  height: clamp(28px, 6vw, 34px);
+  border-radius: 50%;
+  border: 1px solid var(--folder-mid);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: clamp(11px, 2.5vw, 14px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.book-nav-btn:hover {
+  background: var(--folder-light);
+  border-color: var(--folder-dark);
+  color: var(--text-primary);
+}
+.book-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.book-nav-info {
+  font-size: 12px;
+  color: var(--text-muted);
+  min-width: 60px;
+  text-align: center;
+}
+
+/* ============================================================
+   底部按钮栏
+   ============================================================ */
+.book-bottom-bar {
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--folder-light);
+  flex-shrink: 0;
+}
+
+/* 空状态 — 「新的故事」按钮 */
+.book-new-story-btn {
+  width: 100%;
+  padding: 12px 0;
+  border-radius: 22px;
+  border: none;
+  font-size: 16px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--accent);
+  color: #fff;
+  letter-spacing: 2px;
+}
+.book-new-story-btn:hover {
+  background: #b86a6a;
+  transform: translateY(-1px);
+}
+.book-new-story-btn:active {
+  transform: scale(0.96);
+}
+
+/* 查看模式 — 「编辑」按钮 */
+.book-edit-btn {
+  width: 100%;
+  padding: 10px 0;
+  border-radius: 22px;
+  border: 1px solid var(--folder-dark);
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--card-bg);
+  color: var(--text-primary);
+}
+.book-edit-btn:hover {
+  background: var(--folder-light);
+  border-color: var(--accent-ring);
+  transform: translateY(-1px);
+}
+.book-edit-btn:active {
+  transform: scale(0.96);
+}
+
+/* 编辑模式 — 添加按钮行 */
+.book-edit-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.book-add-page-btn {
+  flex: 1;
+  padding: 8px 0;
+  border-radius: 18px;
+  border: 1px dashed var(--folder-dark);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+}
+.book-add-page-btn:hover {
+  background: var(--folder-light);
+  border-style: solid;
+  border-color: var(--accent-ring);
+}
+
+/* 编辑模式 — 保存 / 取消 */
+.book-edit-actions {
+  display: flex;
+  gap: 10px;
+}
+.book-save-btn {
+  flex: 1;
+  padding: 10px 0;
+  border-radius: 20px;
+  border: none;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--accent);
+  color: #fff;
+}
+.book-save-btn:hover {
+  background: #b86a6a;
+  transform: translateY(-1px);
+}
+.book-save-btn:active {
+  transform: scale(0.96);
+}
+
+.book-cancel-btn {
+  flex: 1;
+  padding: 10px 0;
+  border-radius: 20px;
+  border: none;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--folder-light);
+  color: var(--text-secondary);
+}
+.book-cancel-btn:hover {
+  background: var(--folder-mid);
+  color: var(--text-primary);
+}
+
+/* ============================================================
+   编辑模式 — 页面内编辑控件
+   ============================================================ */
+/* 编辑态题头输入框 */
+.book-page.editing .book-page-header {
+  border-bottom-style: solid;
+  border-bottom-color: var(--accent-ring);
+}
+.book-page-header-input {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--folder-mid);
+  border-radius: var(--radius-sm);
+  font-size: inherit;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--accent);
+  background: #fffef9;
+  outline: none;
+}
+.book-page-header-input:focus {
+  border-color: var(--accent-ring);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+/* 编辑态正文输入框 */
+.book-page-body-textarea {
+  width: 100%;
+  flex: 1;
+  min-height: 120px;
+  padding: 4px 6px;
+  border: 1px solid var(--folder-mid);
+  border-radius: var(--radius-sm);
+  font-size: inherit;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: #fffef9;
+  resize: vertical;
+  line-height: 1.9;
+  outline: none;
+}
+.book-page-body-textarea:focus {
+  border-color: var(--accent-ring);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+/* 编辑态图片页 */
+.book-page.editing .book-page-image-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.book-page-image-url-input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--folder-mid);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: #fffef9;
+  outline: none;
+}
+.book-page-image-url-input:focus {
+  border-color: var(--accent-ring);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+.book-page-delete-btn {
+  align-self: flex-end;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-light);
+  background: var(--card-bg);
+  color: var(--accent);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.book-page-delete-btn:hover {
+  background: var(--accent-light);
+}
+
+/* ---------- Animations ---------- */
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* ============================================================
+   响应式微调
+   ============================================================ */
+
+/* PWA 独立窗口（添加到主屏幕后） */
+@media (display-mode: standalone) {
+  body {
+    padding-top: max(clamp(12px, 3vw, 24px), env(safe-area-inset-top, 0px));
+    padding-bottom: max(clamp(12px, 3vw, 24px), env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 360px) {
+  .calendar-card {
+    padding: 6px;
+    border-radius: var(--radius-md);
+  }
+  .calendar-grid {
+    gap: 1px;
+  }
+  .diary-top-bar {
+    padding: 10px 12px 6px;
+  }
+  .book-stage {
+    padding: 4px 8px 8px;
+  }
+  .book-page-inner {
+    padding: 8px 10px;
+  }
+  .book-bottom-bar {
+    padding: 8px 12px 12px;
+  }
+  .book-gutter {
+    width: 4px;
+  }
+}
+
+/* ============================================================
+   背景音乐按钮
+   ============================================================ */
+.music-toggle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--folder-mid);
+  background: var(--card-bg);
+  font-size: 18px;
+  cursor: pointer;
+  z-index: 100;
+  box-shadow: var(--shadow-soft);
+  transition: all 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.music-toggle:hover {
+  background: var(--folder-light);
+  border-color: var(--accent-ring);
+  transform: scale(1.08);
+}
+.music-toggle.muted {
+  opacity: 0.5;
+  filter: grayscale(0.6);
+}
