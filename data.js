@@ -10,7 +10,7 @@
  *   旧格式 [{type, title, body}, {type, src}] 自动迁移为 { pages: [...] }
  */
 
-const STORAGE_KEY = 'love-diary-data-v6';
+const STORAGE_KEY = 'love-diary-data-v7';
 
 const DEFAULT_DATA = {
   "2026-03-10": {

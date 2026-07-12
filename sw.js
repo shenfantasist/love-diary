@@ -4,7 +4,7 @@
  * 策略：壳资源 Cache First，用户图片 Network First
  */
 
-const CACHE_NAME = 'love-diary-v7';
+const CACHE_NAME = 'love-diary-v8';
 const SHELL_ASSETS = [
   '.',
   'index.html',
