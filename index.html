@@ -22,11 +22,12 @@
 </head>
 <body>
 
-  <!-- ========== 音频预加载页 ========== -->
+  <!-- ========== 预加载页（音频 / 文字 / 图片） ========== -->
   <div class="audio-loader" id="audioLoader">
     <div class="audio-loader-card">
       <div class="audio-loader-icon">🎵</div>
-      <p class="audio-loader-text">正在准备属于我们的旋律…</p>
+      <p class="audio-loader-text" id="loaderText">正在准备属于我们的旋律…</p>
+      <p class="audio-loader-photos" id="loaderPhotos"></p>
       <div class="audio-loader-pulse"></div>
     </div>
   </div>
@@ -255,7 +256,7 @@
     })();
   </script>
 
-  <!-- 音频预加载 + 音乐控制脚本 — 先加载 MP3 再显示页面 -->
+  <!-- ========== 音频预加载 + 音乐控制（早于 data.js 执行） ========== -->
   <script>
     (function () {
       var audio = document.getElementById('bgMusic');
@@ -266,23 +267,46 @@
       var playSucceeded = false;
       var loaderDone = false;
 
-      // 显示加载页（确保可见）
+      // 两个加载任务的状态
+      var audioReady = false;
+      var photosReady = false;
+
+      // 显示加载页
       loader.style.display = 'flex';
 
-      // 隐藏加载页，放行页面
-      function finishLoading() {
+      // 尝试关闭加载页 — 两个任务都完成（或超时）才放行
+      function tryFinish() {
         if (loaderDone) return;
-        loaderDone = true;
-        loader.classList.add('audio-loader--done');
-        loader.addEventListener('transitionend', function h() {
-          loader.removeEventListener('transitionend', h);
-          loader.style.display = 'none';
-        });
-        // 通知密码页可以聚焦输入框了
-        document.dispatchEvent(new Event('audio-ready'));
+        if (audioReady && photosReady) {
+          loaderDone = true;
+          loader.classList.add('audio-loader--done');
+          loader.addEventListener('transitionend', function h() {
+            loader.removeEventListener('transitionend', h);
+            loader.style.display = 'none';
+          });
+          document.dispatchEvent(new Event('audio-ready'));
+          // 尝试播放音乐
+          tryPlay();
+        }
       }
 
-      // 10 秒间隔后重新播放
+      // 暴露给后续脚本：标记图片就绪
+      window.__markPhotosReady = function () {
+        photosReady = true;
+        tryFinish();
+      };
+      // 暴露：更新加载文字
+      window.__updateLoaderText = function (text) {
+        var el = document.getElementById('loaderText');
+        if (el) el.textContent = text;
+      };
+      window.__updateLoaderPhotos = function (text) {
+        var el = document.getElementById('loaderPhotos');
+        if (el) el.textContent = text;
+      };
+
+      // === 以下：音乐控制逻辑 ===
+
       function scheduleNext() {
         if (!musicEnabled) return;
         clearTimeout(gapTimer);
@@ -294,11 +318,9 @@
         }, 10000);
       }
 
-      // 尝试播放
       function tryPlay() {
         if (!musicEnabled) return;
         if (!audio.paused && playSucceeded) return;
-
         audio.play().then(function () {
           playSucceeded = true;
           toggleBtn.classList.remove('muted');
@@ -309,7 +331,6 @@
         });
       }
 
-      // 切换音乐开关
       toggleBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         musicEnabled = !musicEnabled;
@@ -329,12 +350,10 @@
         }
       });
 
-      // 歌曲结束 → 等 10 秒再播
       audio.addEventListener('ended', function () {
         if (musicEnabled) scheduleNext();
       });
 
-      // 用户交互重试（移动端）
       function onUserGesture() {
         if (!playSucceeded && musicEnabled) {
           audio.load();
@@ -350,7 +369,6 @@
       document.addEventListener('touchstart', onUserGesture, true);
       document.addEventListener('touchend', onUserGesture, true);
 
-      // 绑定密码页交互
       var pwInput = document.getElementById('passwordInput');
       var pwSubmit = document.getElementById('passwordSubmit');
       if (pwInput) {
@@ -361,29 +379,116 @@
         pwSubmit.addEventListener('click', onUserGesture);
       }
 
-      // ★ 核心：监听音频加载完成 → 关闭加载页
+      // 音频加载完成（不关闭加载页，等图片也好了再一起放行）
       audio.addEventListener('canplaythrough', function () {
-        finishLoading();
-        tryPlay();
+        audioReady = true;
+        tryFinish();
       }, { once: true });
 
-      // 8 秒超时兜底（网速太慢也不卡住页面）
+      // 8 秒超时兜底 — 标记两者为完成
       setTimeout(function () {
         if (!loaderDone) {
-          console.log('[加载] 超时，跳过等待');
-          finishLoading();
+          console.log('[加载] 超时，强制进入');
+          audioReady = true;
+          photosReady = true;
+          tryFinish();
         }
       }, 8000);
 
-      // 开始加载音频
       audio.load();
-
-      console.log('[音乐] 开始加载…');
+      console.log('[加载] 开始预加载音频…');
     })();
   </script>
 
   <!-- JS 加载顺序：先数据，后逻辑 -->
-  <script src="data.js?v=4"></script>
+  <script src="data.js?v=5"></script>
+
+  <!-- 图片预加载 — data.js 已加载，可访问所有日记图片路径 -->
+  <script>
+    (function () {
+      var loaded = 0;
+      var total = 0;
+      var imagePaths = [];
+
+      // 收集所有日记中的图片路径（合并 DEFAULT_DATA + localStorage 数据）
+      function collectImages(data) {
+        var seen = {};
+        var paths = [];
+        Object.keys(data).forEach(function (dateStr) {
+          var entry = data[dateStr];
+          var pages = entry && entry.pages ? entry.pages : [];
+          pages.forEach(function (page) {
+            if (page.type === 'image' && page.src && !seen[page.src]) {
+              seen[page.src] = true;
+              paths.push(page.src);
+            }
+          });
+        });
+        return paths;
+      }
+
+      // 合并数据源
+      var allData = {};
+      if (typeof DEFAULT_DATA === 'object') {
+        Object.keys(DEFAULT_DATA).forEach(function (k) { allData[k] = DEFAULT_DATA[k]; });
+      }
+      if (typeof diaryData === 'object') {
+        Object.keys(diaryData).forEach(function (k) { allData[k] = diaryData[k]; });
+      }
+
+      imagePaths = collectImages(allData);
+      total = imagePaths.length;
+
+      if (total === 0) {
+        // 没有图片直接放行
+        if (window.__updateLoaderText) window.__updateLoaderText('旋律准备就绪…');
+        if (window.__markPhotosReady) window.__markPhotosReady();
+        return;
+      }
+
+      if (window.__updateLoaderText) window.__updateLoaderText('正在缓存 ' + total + ' 张珍贵回忆…');
+      if (window.__updateLoaderPhotos) window.__updateLoaderPhotos('0 / ' + total);
+
+      // 逐张预加载，更新进度
+      var i = 0;
+      function loadNext() {
+        if (i >= imagePaths.length) {
+          // 全部完成
+          if (window.__updateLoaderPhotos) window.__updateLoaderPhotos('✓ 全部就绪');
+          if (window.__markPhotosReady) window.__markPhotosReady();
+          return;
+        }
+        var src = imagePaths[i];
+        var img = new Image();
+        img.onload = function () {
+          loaded++;
+          i++;
+          if (window.__updateLoaderPhotos) window.__updateLoaderPhotos(loaded + ' / ' + total);
+          loadNext();
+        };
+        img.onerror = function () {
+          // 加载失败也继续，不阻塞流程
+          i++;
+          loadNext();
+        };
+        img.src = src;
+        // 单张超时 3 秒也跳过
+        setTimeout(function () {
+          if (!img.complete) {
+            img.src = '';
+            i++;
+            loadNext();
+          }
+        }, 3000);
+      }
+
+      // 最多同时开 4 个并发
+      var concurrency = Math.min(4, total);
+      for (var j = 0; j < concurrency; j++) {
+        loadNext();
+      }
+    })();
+  </script>
   <script src="script.js?v=3"></script>
 
   <!-- PWA: 注册 Service Worker -->

@@ -1339,6 +1339,12 @@ body {
   color: #c97b7b;
   letter-spacing: 0.05em;
 }
+.audio-loader-photos {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #d4a0a0;
+  min-height: 18px;
+}
 .audio-loader-pulse {
   width: 48px;
   height: 4px;
