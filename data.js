@@ -67,11 +67,15 @@ const DEFAULT_DATA = {
   "2026-05-01": {
     pages: [
       { type: "text", title: "", body: "我们第一次一起去吃饭，那是云南的火锅吧？我和你说我喜欢菌菇，你说我长得像蘑菇。我把你送到火车站，每一次我们在火车站就好像要分开好久好久，每一次我们都非常舍不得。" },
+      { type: "image", src: "images/mmexport1777646336426.jpg" },
+      { type: "image", src: "images/mmexport1777646396946.jpg" },
     ]
   },
   "2026-05-02": {
     pages: [
       { type: "text", title: "", body: "我一个人去看挽救计划，顺路买了永生花，心里已经计划好等你回来我就向你表白。" },
+      { type: "image", src: "images/IMG_20260502_234643.jpg" },
+      { type: "image", src: "images/IMG_20260502_183456.jpg" },
     ]
   },
   "2026-05-03": {
@@ -182,12 +186,25 @@ const DEFAULT_DATA = {
       { type: "text", title: "", body: "我们去打羽毛球！你太菜了根本打不过我，还是我放水才给了你几次机会。你好累哦，看你睡觉好舒服，总是会想要去抱住你。" },
       { type: "image", src: "images/IMG_20260611_204645.jpg" },
       { type: "image", src: "images/mmexport1781184049693.jpg" },
+      { type: "image", src: "images/IMG_20260613_202659.jpg" },
+    ]
+  },
+  "2026-06-15": {
+    pages: [
+      { type: "text", title: "", body: "这是谁在偷拍我！" },
+      { type: "image", src: "images/mmexport1781458898615.jpg" },
     ]
   },
   "2026-06-23": {
     pages: [
       { type: "text", title: "", body: "我们又去吃夜市啦，你看起来帅帅的，太会穿搭了。好想你…" },
       { type: "image", src: "images/wx_camera_1782224232294.jpg" },
+    ]
+  },
+  "2026-07-02": {
+    pages: [
+      { type: "text", title: "", body: "有一只可爱的小狗从杭州为我带来了花茶哦~~嘻嘻~" },
+      { type: "image", src: "images/wx_camera_1782992673789.jpg" },
     ]
   },
   "2026-07-13": {
